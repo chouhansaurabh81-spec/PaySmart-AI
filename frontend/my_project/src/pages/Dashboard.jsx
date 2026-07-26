@@ -24,6 +24,8 @@ function Dashboard() {
     { label: "📊 Dashboard", path: "/dashboard" },
     { label: "💰 Income", path: "/income" },
     { label: "💸 Expense", path: "/expense" },
+    { label: "🧾 Bills", path: "/bill" },
+    { label: "📑 Transactions", path: "/transactions" },
     { label: "📈 Analytics", path: "/analytics" },
     { label: "👤 Profile", path: "/profile" },
   ];

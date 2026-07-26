@@ -15,6 +15,8 @@ import Income from "./pages/Income";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
+import Bill from "./pages/Bill";
+
 function App() {
   return (
     <Routes>
@@ -38,6 +40,8 @@ function App() {
       <Route path="/expense" element={<ProtectedRoute><Expense /></ProtectedRoute>}/>
 
       <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>}/>
+
+      <Route path="/bill" element={<Bill />} />
 
     </Routes>
   );
