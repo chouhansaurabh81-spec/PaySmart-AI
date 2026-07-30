@@ -11,6 +11,8 @@ from middleware.auth_middleware import get_current_user
 from schemas.user_schema import ChangePassword
 from utils.password import verify_password, hash_password
 
+from routes.auth import get_current_user
+
 router = APIRouter()
 
 
