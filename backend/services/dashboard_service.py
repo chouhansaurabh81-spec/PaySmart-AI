@@ -16,7 +16,7 @@ def get_dashboard_data(db, user):
     """
 
     # ===============================
-    # Totals
+    # Total Income
     # ===============================
 
     total_income = (
@@ -25,25 +25,19 @@ def get_dashboard_data(db, user):
         .scalar()
     )
 
-    total_expense = (
+    # ===============================
+    # Normal Expenses
+    # ===============================
+
+    normal_expense = (
         db.query(func.coalesce(func.sum(Expense.amount), 0))
         .filter(Expense.user_id == user.id)
         .scalar()
     )
 
-    balance = total_income - total_expense
-
-    income_count = (
-        db.query(Income)
-        .filter(Income.user_id == user.id)
-        .count()
-    )
-
-    expense_count = (
-        db.query(Expense)
-        .filter(Expense.user_id == user.id)
-        .count()
-    )
+    # ===============================
+    # Bill Statistics
+    # ===============================
 
     bill_count = (
         db.query(Bill)
@@ -69,7 +63,61 @@ def get_dashboard_data(db, user):
         .count()
     )
 
-    total_transactions = income_count + expense_count
+    # ===============================
+    # Paid Bill Amount
+    # ===============================
+
+    paid_bill_amount = (
+        db.query(func.coalesce(func.sum(Bill.amount), 0))
+        .filter(
+            Bill.user_id == user.id,
+            Bill.status == "Paid",
+        )
+        .scalar()
+    )
+
+    # ===============================
+    # Pending Bill Amount
+    # ===============================
+
+    pending_amount = (
+        db.query(func.coalesce(func.sum(Bill.amount), 0))
+        .filter(
+            Bill.user_id == user.id,
+            Bill.status == "Pending",
+        )
+        .scalar()
+    )
+
+    # ===============================
+    # Total Expense & Balance
+    # ===============================
+
+    total_expense = normal_expense + paid_bill_amount
+
+    balance = total_income - total_expense
+
+    # ===============================
+    # Income / Expense Counts
+    # ===============================
+
+    income_count = (
+        db.query(Income)
+        .filter(Income.user_id == user.id)
+        .count()
+    )
+
+    expense_count = (
+        db.query(Expense)
+        .filter(Expense.user_id == user.id)
+        .count()
+    )
+
+    total_transactions = (
+        income_count
+        + expense_count
+        + bill_count
+    )
 
     # ===============================
     # Recent Income
@@ -194,6 +242,7 @@ def get_dashboard_data(db, user):
         "bill_count": bill_count,
         "paid_bills": paid_bills,
         "pending_bills": pending_bills,
+        "pending_amount": pending_amount,
 
         "total_transactions": total_transactions,
 

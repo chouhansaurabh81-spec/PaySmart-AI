@@ -101,6 +101,30 @@ function Dashboard() {
           value={data.total_transactions}
           icon={<FaExchangeAlt />}
         />
+
+        <DashboardCard
+          title="Total Bills"
+          value={data.bill_count}
+          icon={<FaReceipt />}
+        />
+
+        <DashboardCard
+          title="Paid Bills"
+          value={data.paid_bills}
+          icon={<FaMoneyBillWave />}
+        />
+
+        <DashboardCard
+          title="Pending Bills"
+          value={data.pending_bills}
+          icon={<FaReceipt />}
+        />
+
+        <DashboardCard
+          title="Pending Amount"
+          value={`₹ ${Number(data.pending_amount).toLocaleString("en-IN")}`}
+          icon={<FaWallet />}
+        />
       </div>
 
       {/* Charts */}

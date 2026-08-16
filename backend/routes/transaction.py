@@ -64,7 +64,9 @@ def get_transactions(
             "category": bill.category,
             "amount": bill.amount,
             "date": bill.due_date,
-            "status": bill.status
+            "status": bill.status,
+            "payment_method": bill.payment_method,
+            "payment_date": bill.payment_date
         })
 
     transactions.sort(

@@ -100,6 +100,8 @@ function Transactions() {
 
               <th className="p-4 text-left">Status</th>
 
+              <th className="p-4 text-left">Payment Method</th>
+
             </tr>
 
           </thead>
@@ -110,7 +112,7 @@ function Transactions() {
 
               <tr>
                 <td
-                  colSpan="6"
+                  colSpan="7"
                   className="text-center py-8"
                 >
                   No Transactions Found
@@ -159,21 +161,38 @@ function Transactions() {
                   </td>
 
                   <td className="p-4">
-                    {item.status || "-"}
+                    {item.status ? (
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-medium ${
+                          item.status === "Paid"
+                            ? "bg-green-100 text-green-700"
+                            : item.status === "Pending"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : "bg-gray-100 text-gray-600"
+                          }`}
+                      >
+                        {item.status}
+                      </span>
+                    ) : (
+                     "-"
+                    )}
                   </td>
 
+                  <td className="p-4">
+                    {item.payment_method ? (
+                      <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm">
+                        {item.payment_method}
+                      </span>
+                    ) : (
+                     "-"
+                    )}
+                  </td>
                 </tr>
-
               ))
-
             )}
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
   );
 }

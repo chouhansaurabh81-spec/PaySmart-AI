@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import AddBillModal from "../components/bills/AddBillModal";
 import EditBillModal from "../components/bills/EditBillModal";
+import PaymentModal from "../components/bills/PaymentModal";
 
 function Bill() {
   const [stats, setStats] = useState({
@@ -12,15 +13,18 @@ function Bill() {
   });
 
   const [bills, setBills] = useState([]);
+  const [upcomingBills, setUpcomingBills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
   const [search, setSearch] = useState("");
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   useEffect(() => {
     fetchBillStats();
     fetchBills();
+    fetchUpcomingBills();
   }, []);
 
   const fetchBillStats = async () => {
@@ -45,6 +49,15 @@ function Bill() {
     }
   };
 
+  const fetchUpcomingBills = async () => {
+  try {
+    const response = await api.get("/bill/upcoming");
+    setUpcomingBills(response.data);
+  } catch (error) {
+    console.error("Error fetching upcoming bills:", error);
+  }
+};
+
   const deleteBill = async (id) => {
   const confirmDelete = window.confirm(
     "Are you sure you want to delete this bill?"
@@ -65,20 +78,27 @@ function Bill() {
   }
 };
 
-const payBill = async (id) => {
+const payBill = async (paymentMethod) => {
   try {
-    await api.patch(`/bill/${id}/pay`, null, {
-      params: {
-        payment_method: "Cash",
-      },
-    });
+    await api.patch(
+      `/bill/${selectedBill.id}/pay`,
+      null,
+      {
+        params: {
+          payment_method: paymentMethod,
+        },
+      }
+    );
 
-    fetchBills();
-    fetchBillStats();
+    await fetchBills();
+    await fetchBillStats();
+
+    setShowPaymentModal(false);
+    setSelectedBill(null);
 
     alert("Bill paid successfully.");
   } catch (error) {
-    console.error(error);
+    console.error("Payment error:", error);
     alert("Unable to pay bill.");
   }
 };
@@ -134,6 +154,66 @@ const filteredBills = bills.filter((bill) =>
           </p>
         </div>
       </div>
+
+      {/* Upcoming Bills */}
+      <div className="bg-white rounded-xl shadow-lg mt-10 p-6">
+
+        <h2 className="text-2xl font-bold mb-5 text-gray-800">
+          🔔 Upcoming Bills
+        </h2>
+
+      {upcomingBills.length === 0 ? (
+        <p className="text-gray-500 text-center py-6">
+          No upcoming bills in the next 7 days.
+        </p>
+      ) : (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {upcomingBills.map((bill) => (
+          <div
+            key={bill.id}
+            className="border rounded-xl p-5 hover:shadow-md transition"
+          >
+
+          <div className="flex justify-between items-start">
+
+            <div>
+              <h3 className="text-lg font-bold text-gray-800">
+                {bill.title}
+              </h3>
+
+              <p className="text-sm text-gray-500 mt-1">
+                {bill.category}
+              </p>
+            </div>
+
+            <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">
+              Pending
+            </span>
+
+          </div>
+
+          <p className="text-2xl font-bold text-red-600 mt-4">
+            ₹ {bill.amount}
+          </p>
+
+          <p className="text-gray-600 mt-2">
+            Due Date: <span className="font-semibold">{bill.due_date}</span>
+          </p>
+
+          {bill.notes && (
+            <p className="text-sm text-gray-500 mt-2">
+              {bill.notes}
+            </p>
+          )}
+
+          </div>
+      ))}
+
+    </div>
+  )}
+
+</div>
 
       {/* Bills Table */}
       <div className="bg-white rounded-xl shadow-lg mt-10 p-6">
@@ -216,13 +296,16 @@ const filteredBills = bills.filter((bill) =>
                     </button>
 
                     <button
-                    onClick={() => payBill(bill.id)}
-                    disabled={bill.status === "Paid"}
-                    className={`px-3 py-1 rounded text-white ${
-                       bill.status === "Paid"
-                        ? "bg-gray-400 cursor-not-allowed"
-                        : "bg-green-600 hover:bg-green-700"
-                    }`}
+                      onClick={() => {
+                        setSelectedBill(bill);
+                        setShowPaymentModal(true);
+                      }}
+                      disabled={bill.status === "Paid"}
+                      className={`px-3 py-1 rounded text-white ${
+                        bill.status === "Paid"
+                            ? "bg-gray-400 cursor-not-allowed"
+                            : "bg-green-600 hover:bg-green-700"
+                      }`}
                     >
                     {bill.status === "Paid" ? "Paid" : "Pay"}
                     </button>
@@ -254,6 +337,16 @@ const filteredBills = bills.filter((bill) =>
         fetchBills();
         fetchBillStats();
         }}
+    />
+
+    <PaymentModal
+        show={showPaymentModal}
+        bill={selectedBill}
+        onClose={() => {
+        setShowPaymentModal(false);
+        setSelectedBill(null);
+  }}
+      onConfirm={payBill}
     />
     </div>
   );

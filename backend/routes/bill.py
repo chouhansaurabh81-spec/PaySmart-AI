@@ -218,3 +218,21 @@ def upcoming_bills(
     ).order_by(Bill.due_date).all()
 
     return bills
+
+@router.get("/bill/payment-history")
+def payment_history(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    user = db.query(User).filter(
+        User.email == current_user["sub"]
+    ).first()
+
+    payments = db.query(Bill).filter(
+        Bill.user_id == user.id,
+        Bill.status == "Paid"
+    ).order_by(
+        Bill.payment_date.desc()
+    ).all()
+
+    return payments
