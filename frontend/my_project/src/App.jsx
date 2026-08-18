@@ -41,7 +41,7 @@ function App() {
 
       <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>}/>
 
-      <Route path="/bill" element={<Bill />} />
+      <Route path="/bill"element={<ProtectedRoute><Bill /></ProtectedRoute>}/>
 
     </Routes>
   );

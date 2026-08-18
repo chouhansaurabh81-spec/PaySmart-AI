@@ -111,19 +111,25 @@ function Dashboard() {
         <DashboardCard
           title="Paid Bills"
           value={data.paid_bills}
-          icon={<FaMoneyBillWave />}
+          icon={<FaReceipt />}
+          bg="bg-green-600"
+          text="text-white"
         />
 
         <DashboardCard
           title="Pending Bills"
           value={data.pending_bills}
           icon={<FaReceipt />}
+          bg="bg-yellow-500"
+          text="text-white"
         />
 
         <DashboardCard
-          title="Pending Amount"
+          title="Pending Bill Amount"
           value={`₹ ${Number(data.pending_amount).toLocaleString("en-IN")}`}
-          icon={<FaWallet />}
+          icon={<FaMoneyBillWave />}
+          bg="bg-red-600"
+          text="text-white"
         />
       </div>
 

@@ -78,10 +78,10 @@ function Bill() {
   }
 };
 
-const payBill = async (paymentMethod) => {
+const payBill = async (id,paymentMethod) => {
   try {
     await api.patch(
-      `/bill/${selectedBill.id}/pay`,
+      `/bill/${id}/pay`,
       null,
       {
         params: {
@@ -92,6 +92,7 @@ const payBill = async (paymentMethod) => {
 
     await fetchBills();
     await fetchBillStats();
+    await fetchUpcomingBills();
 
     setShowPaymentModal(false);
     setSelectedBill(null);
@@ -236,6 +237,8 @@ const filteredBills = bills.filter((bill) =>
               <th className="text-left p-3">Category</th>
               <th className="text-left p-3">Amount</th>
               <th className="text-left p-3">Due Date</th>
+              <th className="text-left p-3">Payment Method</th>
+              <th className="text-left p-3">Payment Date</th>
               <th className="text-left p-3">Status</th>
               <th className="text-left p-3">Action</th>
             </tr>
@@ -244,13 +247,13 @@ const filteredBills = bills.filter((bill) =>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="6" className="text-center p-8">
+                <td colSpan="8" className="text-center p-8">
                   Loading...
                 </td>
               </tr>
             ) : bills.length === 0 ? (
               <tr>
-                <td colSpan="6" className="text-center p-8">
+                <td colSpan="8" className="text-center p-8">
                   No Bills Found
                 </td>
               </tr>
@@ -264,6 +267,8 @@ const filteredBills = bills.filter((bill) =>
                   <td className="p-3">{bill.category}</td>
                   <td className="p-3">₹ {bill.amount}</td>
                   <td className="p-3">{bill.due_date}</td>
+                  <td className="p-3">{bill.payment_method || "-"}</td>
+                  <td className="p-3">{bill.payment_date || "-"}</td>
 
                   <td className="p-3">
                     <span
@@ -346,7 +351,9 @@ const filteredBills = bills.filter((bill) =>
         setShowPaymentModal(false);
         setSelectedBill(null);
   }}
-      onConfirm={payBill}
+      onConfirm={(paymentMethod) => {
+    payBill(selectedBill.id, paymentMethod);
+  }}
     />
     </div>
   );

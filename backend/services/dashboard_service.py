@@ -186,6 +186,19 @@ def get_dashboard_data(db, user):
         .all()
     )
 
+    paid_bill_monthly = (
+        db.query(
+            func.extract("month", Bill.payment_date),
+            func.sum(Bill.amount),
+        )
+        .filter(
+        Bill.user_id == user.id,
+        Bill.status == "Paid",
+        )
+        .group_by(func.extract("month", Bill.payment_date))
+        .all()
+    )
+
     income_dict = {
         int(month): float(amount)
         for month, amount in income_monthly
@@ -196,13 +209,19 @@ def get_dashboard_data(db, user):
         for month, amount in expense_monthly
     }
 
+    paid_bill_dict = {
+        int(month): float(amount)
+        for month, amount in paid_bill_monthly
+    }
+
     monthly_chart = []
 
     for month in range(1, 13):
         monthly_chart.append({
             "month": MONTHS[month - 1],
             "income": income_dict.get(month, 0),
-            "expense": expense_dict.get(month, 0),
+            "expense": (expense_dict.get(month, 0)+ paid_bill_dict.get(month, 0)
+            ),
         })
 
     # ===============================
@@ -219,12 +238,33 @@ def get_dashboard_data(db, user):
         .all()
     )
 
+    paid_bill_category = (
+        db.query(
+            Bill.category,
+            func.sum(Bill.amount),
+        )
+        .filter(
+        Bill.user_id == user.id,
+        Bill.status == "Paid",
+        )
+        .group_by(Bill.category)
+        .all()
+    )
+
+    category_totals = {}
+
+    for category, amount in expense_category:
+        category_totals[category] = float(amount)
+
+    for category, amount in paid_bill_category:
+        category_totals[category] = (category_totals.get(category, 0)+ float(amount))
+
     expense_chart = [
         {
             "name": category,
             "value": float(amount),
         }
-        for category, amount in expense_category
+        for category, amount in category_totals.items()
     ]
 
     # ===============================
