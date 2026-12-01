@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from models.expense import Expense
-from datetime import date
 from collections import defaultdict
+from datetime import date
 
 
 def predict_next_month_expense(
@@ -9,7 +9,6 @@ def predict_next_month_expense(
     user_id: int
 ):
 
-    # Fetch user's expenses
     expenses = (
         db.query(Expense)
         .filter(Expense.user_id == user_id)
@@ -22,7 +21,6 @@ def predict_next_month_expense(
             "message": "No expense data available for prediction."
         }
 
-    # Group expenses month-wise
     monthly_expenses = defaultdict(float)
 
     for expense in expenses:
@@ -32,32 +30,41 @@ def predict_next_month_expense(
             expense.date.month
         )
 
-        monthly_expenses[month_key] += expense.amount
+        monthly_expenses[month_key] += float(expense.amount)
 
-    # Sort months chronologically
-    sorted_months = sorted(monthly_expenses.items())
+    first_year, first_month = min(monthly_expenses.keys())
+    last_year, last_month = max(monthly_expenses.keys())
 
-    # Require at least 3 months
-    if len(sorted_months) < 3:
-        return {
-            "message": (
-                "At least 3 months of expense history "
-                "is required for prediction."
-            ),
-            "available_months": len(sorted_months)
-        }
+    all_months = []
 
-    # Prepare X and Y
-    x_values = list(range(len(sorted_months)))
+    year = first_year
+    month = first_month
+
+    while (year, month) <= (last_year, last_month):
+
+        all_months.append((year, month))
+
+        if month == 12:
+            year += 1
+            month = 1
+        else:
+            month += 1
 
     y_values = [
-        amount
-        for month, amount in sorted_months
+        monthly_expenses.get(month_key, 0.0)
+        for month_key in all_months
     ]
 
-    n = len(x_values)
+    n = len(y_values)
 
-    # Linear Regression calculation
+    if n < 3:
+        return {
+            "message": "At least 3 calendar months of expense history are required.",
+            "available_months": n
+        }
+
+    x_values = list(range(n))
+
     x_mean = sum(x_values) / n
     y_mean = sum(y_values) / n
 
@@ -77,18 +84,10 @@ def predict_next_month_expense(
         }
 
     slope = numerator / denominator
-
     intercept = y_mean - slope * x_mean
 
-    # Predict next month
-    next_x = n
-
-    prediction = intercept + slope * next_x
-
+    prediction = intercept + slope * n
     prediction = max(0, prediction)
-
-    # Calculate next calendar month
-    last_year, last_month = sorted_months[-1][0]
 
     if last_month == 12:
         next_year = last_year + 1
@@ -100,9 +99,14 @@ def predict_next_month_expense(
     return {
         "algorithm": "Linear Regression",
         "historical_months": n,
-        "predicted_month": (
-            f"{next_year}-{next_month:02d}"
-        ),
+        "predicted_month": f"{next_year}-{next_month:02d}",
         "predicted_expense": round(prediction, 2),
-        "currency": "INR"
+        "currency": "INR",
+        "historical_expenses": [
+            {
+                "month": f"{year}-{month:02d}",
+                "expense": round(monthly_expenses.get((year, month), 0.0), 2)
+            }
+            for year, month in all_months
+        ]
     }
