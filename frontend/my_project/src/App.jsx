@@ -17,6 +17,10 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Bill from "./pages/Bill";
 
+import AIAssistant from "./pages/AIAssistant";
+
+import AIInsights from "./pages/AIInsights";
+
 function App() {
   return (
     <Routes>
@@ -42,6 +46,10 @@ function App() {
       <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>}/>
 
       <Route path="/bill"element={<ProtectedRoute><Bill /></ProtectedRoute>}/>
+
+      <Route path="/ai-assistant"element={<ProtectedRoute><AIAssistant /></ProtectedRoute>}/>
+
+      <Route path="/ai-insights"element={<ProtectedRoute><AIInsights /></ProtectedRoute>}/>
 
     </Routes>
   );

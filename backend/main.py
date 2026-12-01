@@ -10,6 +10,7 @@ from routes.dashboard import router as dashboard_router
 from routes.expense import router as expense_router
 from routes.income import router as income_router
 from routes.transaction import router as transaction_router
+from routes.ai_assistant import router as ai_assistant_router
 
 app = FastAPI(title="PaySmart AI Backend")
 
@@ -22,6 +23,7 @@ app.include_router(dashboard_router)
 app.include_router(analytics_router)
 app.include_router(bill_router)
 app.include_router(transaction_router)
+app.include_router(ai_assistant_router)
 
 app.add_middleware(
     CORSMiddleware,

@@ -7,7 +7,9 @@ const menuItems = [
   { label: "🧾 Bills", path: "/bill" },
   { label: "📑 Transactions", path: "/transactions" },
   { label: "📈 Analytics", path: "/analytics" },
+  { label: "🤖 AI Assistant", path: "/ai-assistant" },
   { label: "👤 Profile", path: "/profile" },
+  {label: "AI Insights", path: "/ai-insights" },
 ];
 
 function Sidebar() {
