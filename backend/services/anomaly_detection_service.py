@@ -9,7 +9,6 @@ def detect_expense_anomalies(
     user_id: int
 ):
 
-    # Step 1: Fetch user's expenses
     expenses = (
         db.query(Expense)
         .filter(Expense.user_id == user_id)
@@ -22,7 +21,6 @@ def detect_expense_anomalies(
             "message": "At least 4 expense transactions are required."
         }
 
-    # Step 2: Group expenses by category
     category_expenses = defaultdict(list)
 
     for expense in expenses:
@@ -36,40 +34,55 @@ def detect_expense_anomalies(
 
     anomalies = []
 
-    # Step 3: Analyze each category
     for category, transactions in category_expenses.items():
 
         amounts = [
             item["amount"] for item in transactions
         ]
 
-        # Need at least 3 records in a category
-        if len(amounts) < 3:
+        if len(amounts) < 4:
             continue
 
-        mean = statistics.mean(amounts)
-        std_dev = statistics.stdev(amounts)
+        median = statistics.median(amounts)
 
-        if std_dev == 0:
-            continue
+        deviations = [
+            abs(amount - median)
+            for amount in amounts
+        ]
 
-        # Step 4: Calculate Z-score
+        mad = statistics.median(deviations)
+
         for transaction in transactions:
 
-            z_score = (
-                transaction["amount"] - mean
-            ) / std_dev
+            amount = transaction["amount"]
 
-            # Threshold = 2
-            if z_score > 2:
+            if mad > 0:
+                anomaly_score = (
+                    0.6745 * (amount - median)
+                ) / mad
+
+                is_anomaly = anomaly_score > 3.5
+
+            else:
+                anomaly_score = None
+                is_anomaly = (
+                    median > 0 and amount >= median * 3.5
+                )
+
+            if is_anomaly:
 
                 anomalies.append({
                     "expense_id": transaction["id"],
                     "category": category,
-                    "amount": transaction["amount"],
+                    "amount": amount,
                     "date": transaction["date"],
-                    "average_category_expense": round(mean, 2),
-                    "z_score": round(z_score, 2),
+                    "median_category_expense": round(median, 2),
+                    "anomaly_score": (
+                        round(anomaly_score, 2)
+                        if anomaly_score is not None
+                        else None
+                    ),
+                    "detection_method": "Median and MAD",
                     "message": (
                         f"Unusually high {category} expense detected!"
                     )
