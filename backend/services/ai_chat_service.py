@@ -5,6 +5,9 @@ from datetime import date
 from models.expense import Expense
 from models.income import Income
 
+from services.ai_finance_service import get_financial_summary
+from services.budget_recommendation_service import generate_budget_recommendations
+
 
 def get_month_dates(previous=False):
 
@@ -239,6 +242,90 @@ def process_financial_question(
             f"{status}"
         )
 
+    budget_keywords = [
+        "budget",
+        "budgets",
+        "budget recommendation",
+        "budget recommendations",
+        "suggested budget",
+        "recommended budget",
+        "budget suggest",
+        "budget banao",
+        "budget batao"
+    ]
+
+    if any(
+        word in question
+        for word in budget_keywords
+    ):
+
+        result = generate_budget_recommendations(
+            db=db,
+            user_id=user_id
+        )
+
+        recommendations = result.get(
+            "recommendations", []
+        )
+
+        if not recommendations:
+
+            return result.get(
+                "message",
+                "No budget recommendations available."
+            )
+
+        response = (
+            "Your Smart Budget Recommendations:\n\n"
+        )
+
+        for index, item in enumerate(recommendations, 1):
+
+            response += (
+                f"{index}. {item['category']}\n"
+                f"Average Monthly Expense: "
+                f"₹{item['average_monthly_expense']:,.2f}\n"
+                f"Suggested Budget: "
+                f"₹{item['suggested_budget']:,.2f}\n\n"
+            )
+
+        return response
+
+    health_keywords = [
+        "financial health score",
+        "health score",
+        "financial health",
+        "my health score",
+        "meri financial health",
+        "mera health score"
+    ]
+
+    if any(
+        word in question
+        for word in health_keywords
+    ):
+
+        result = get_financial_summary(
+            db=db,
+            user_id=user_id
+        )
+
+        health = result["financial_health"]
+
+        return (
+            "Your Financial Health Report:\n\n"
+            f"Health Score: {health['score']}/100\n"
+            f"Status: {health['status']}\n"
+            f"Monthly Income: "
+            f"₹{result['monthly_income']:,.2f}\n"
+            f"Monthly Expenses: "
+            f"₹{result['monthly_expense']:,.2f}\n"
+            f"Savings Ratio: "
+            f"{health['savings_ratio']}%\n"
+            f"Expense Ratio: "
+            f"{health['expense_ratio']}%\n"
+        )
+
     expense_keywords = [
         "expense",
         "expenses",
@@ -326,6 +413,110 @@ def process_financial_question(
             f"This is a general 20% budgeting suggestion."
         )
 
+    insight_keywords = [
+        "suggestion",
+        "suggestions",
+        "insights",
+        "improve my finances",
+        "improve my financial",
+        "financial advice",
+        "analyze my spending",
+        "how can i improve",
+        "kya karu",
+        "salah do"
+    ]
+
+    if any(
+        word in question
+        for word in insight_keywords
+    ):
+
+        insights = []
+
+        if monthly_income <= 0:
+
+            insights.append(
+                "Add your income records to get better financial insights."
+            )
+
+        else:
+
+            balance = monthly_income - monthly_expense
+
+            expense_ratio = (
+                monthly_expense / monthly_income
+            ) * 100
+
+            savings_ratio = (
+                balance / monthly_income
+            ) * 100
+
+            if expense_ratio >= 90:
+
+                insights.append(
+                    "Your expenses are very high compared to your income. "
+                    "Try reducing non-essential spending."
+                )
+
+            elif expense_ratio >= 70:
+
+                insights.append(
+                    "A large portion of your income is being spent. "
+                    "Try to control discretionary expenses."
+                )
+
+            else:
+
+                insights.append(
+                    "Your current expense-to-income ratio looks manageable."
+                )
+
+            if balance <= 0:
+
+                insights.append(
+                    "Your expenses are equal to or higher than your income. "
+                    "Create a spending limit."
+                )
+
+            elif savings_ratio < 20:
+
+                insights.append(
+                    "Your savings are below the suggested 20% target. "
+                    "Try increasing your monthly savings gradually."
+                )
+
+            else:
+
+                insights.append(
+                    "You are maintaining a good savings ratio. "
+                    "Continue building your savings."
+                )
+
+        if categories:
+
+            highest = categories[0]
+
+            insights.append(
+                f"Your highest spending category is "
+                f"{highest['category']} "
+                f"(₹{highest['amount']:,.2f}). "
+                f"Review this category for possible savings."
+            )
+
+        if not insights:
+
+            insights.append(
+                "Add more financial transactions to receive personalized insights."
+            )
+
+        result = "Your Personalized Financial Insights:\n\n"
+
+        for index, insight in enumerate(insights, 1):
+
+            result += f"{index}. {insight}\n\n"
+
+        return result
+
     summary_keywords = [
         "summary",
         "financial report",
@@ -358,6 +549,9 @@ def process_financial_question(
         "3. Which category do I spend the most on?\n"
         "4. Compare my expenses with last month.\n"
         "5. How much can I save?\n"
-        "6. Give me my financial summary.\n\n"
+        "6. Give me my financial summary.\n"
+        "7. Give me personalized financial insights.\n"
+        "8. Give me budget recommendations.\n"
+        "9. What is my financial health score?\n\n"
         "You can also ask questions in Hindi."
     )

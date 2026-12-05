@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from models.expense import Expense
 from collections import defaultdict
-from datetime import date
 
 
 def predict_next_month_expense(
@@ -18,13 +17,14 @@ def predict_next_month_expense(
 
     if not expenses:
         return {
-            "message": "No expense data available for prediction."
+            "message": "No expense data available for prediction.",
+            "available_months": 0,
+            "historical_expenses": []
         }
 
     monthly_expenses = defaultdict(float)
 
     for expense in expenses:
-
         month_key = (
             expense.date.year,
             expense.date.month
@@ -50,18 +50,29 @@ def predict_next_month_expense(
         else:
             month += 1
 
-    y_values = [
-        monthly_expenses.get(month_key, 0.0)
-        for month_key in all_months
+    historical_expenses = [
+        {
+            "month": f"{year}-{month:02d}",
+            "expense": round(
+                monthly_expenses.get((year, month), 0.0), 2
+            )
+        }
+        for year, month in all_months
     ]
 
-    n = len(y_values)
+    n = len(all_months)
 
     if n < 3:
         return {
             "message": "At least 3 calendar months of expense history are required.",
-            "available_months": n
+            "available_months": n,
+            "historical_expenses": historical_expenses
         }
+
+    y_values = [
+        monthly_expenses.get(month_key, 0.0)
+        for month_key in all_months
+    ]
 
     x_values = list(range(n))
 
@@ -80,7 +91,9 @@ def predict_next_month_expense(
 
     if denominator == 0:
         return {
-            "message": "Unable to generate prediction."
+            "message": "Unable to generate prediction.",
+            "available_months": n,
+            "historical_expenses": historical_expenses
         }
 
     slope = numerator / denominator
@@ -102,11 +115,5 @@ def predict_next_month_expense(
         "predicted_month": f"{next_year}-{next_month:02d}",
         "predicted_expense": round(prediction, 2),
         "currency": "INR",
-        "historical_expenses": [
-            {
-                "month": f"{year}-{month:02d}",
-                "expense": round(monthly_expenses.get((year, month), 0.0), 2)
-            }
-            for year, month in all_months
-        ]
+        "historical_expenses": historical_expenses
     }
